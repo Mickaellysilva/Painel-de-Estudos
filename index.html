@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel de estudos</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F5F9;--card:#fff;--ink:#1B2433;--mute:#667085;--line:#DCE2EB;--ac:#2A6F97;--acs:#DCEBF4;--ok:#2F855A;--warn:#B7791F;--bad:#B4443A;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111821;--card:#1A2330;--ink:#E7ECF3;--mute:#9AA6B8;--line:#2B3748;--ac:#6BB2DB;--acs:#1F3446;--ok:#5FBF8A;--warn:#E0B04F;--bad:#E4776C;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111821;--card:#1A2330;--ink:#E7ECF3;--mute:#9AA6B8;--line:#2B3748;--ac:#6BB2DB;--acs:#1F3446;--ok:#5FBF8A;--warn:#E0B04F;--bad:#E4776C;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
+.app{max-width:1080px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 8px}h3{font-size:15px;margin:12px 0 6px}
+#st,small,.mute{color:var(--mute);font-size:12.5px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:12px 0}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;white-space:nowrap}
+button.on,button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.grid .card{margin:0}
+.big{font-size:28px;font-weight:700;line-height:1.1}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ac)}
+.warn{color:var(--warn);font-size:13px;margin:4px 0}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 8px;max-width:100%}
+textarea{width:100%;min-height:52px;box-sizing:border-box}input[type=number]{width:72px}
+label{display:block;font-size:13px;color:var(--mute);margin-top:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.row input[type=text]{flex:1;min-width:140px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(120px,1fr));gap:8px;overflow-x:auto;margin-bottom:12px}
+.week .card{margin:0;padding:10px}
+.mini{border-left:3px solid var(--ac);padding:2px 6px;margin:6px 0;font-size:13px;display:block}.mini small{display:block}
+.mini.st-concluida{border-color:var(--ok)}.mini.st-parcial{border-color:var(--warn)}.mini.st-nao{border-color:var(--bad)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px}td,th{padding:4px;text-align:left;font-size:13px;vertical-align:middle}th{color:var(--mute);font-weight:500}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:20px;padding:0 8px;margin-left:6px}
+.alta{color:var(--bad)}.media{color:var(--warn)}.baixa{color:var(--ok)}.okb{color:var(--ok);border-color:var(--ok)}
+.item{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}.item input[type=text]{flex:1}
+.empty{color:var(--mute)}.x{padding:2px 8px;color:var(--bad)}
+.two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+</style></head><body><div class="app">
+<header><h1>Painel de estudos</h1><span id="st"></span></header>
+<div class="row"><button data-a="exp">Baixar backup</button><button data-a="imp">Restaurar backup</button><input type="file" id="f" accept="application/json,.json" hidden></div>
+<nav id="nav" aria-label="Seções"></nav><main id="main"></main></div>
+<script>
+const DAYS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],TABS=[['painel','Painel'],['semana','Semana'],['hoje','Hoje'],['tarefas','Tarefas'],['progresso','Progresso'],['dif','Dificuldades'],['hist','Histórico'],['obj','Objetivos']];
+const uid=()=>Math.random().toString(36).slice(2,9),$=s=>document.querySelector(s),val=id=>(($('#'+id)||{}).value||'').trim();
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date()),monday=()=>{const x=new Date();x.setDate(x.getDate()-((x.getDay()+6)%7));return ymd(x)};
+const dm=d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+const init=()=>({cap:5,week:monday(),
+areas:[['py','Python (Cisco)'],['ad','Análise de dados (Google + CIEE)'],['ti','Trends.IA'],['ex','Extensão'],['co','Horas complementares'],['tcc','TCC'],['fac','Faculdade']].map(a=>({id:a[0],n:a[1]})),
+goals:[],sess:[],tasks:[],diff:[],hist:[],ext:{meta:0,feitas:0},comp:{meta:0,feitas:0},
+obj:[]});
+let S=init(),T='painel',HD=(new Date().getDay()+6)%7,CW=false,tm;
+const mins=l=>l.reduce((a,s)=>a+(+s.min||0),0),used=l=>l.reduce((a,s)=>a+(+s.used||0),0);
+const fmt=m=>Math.floor(Math.round(m)/60)+'h'+String(Math.round(m)%60).padStart(2,'0');
+const bar=(p,c)=>`<div class="bar"><i style="width:${Math.min(100,Math.max(0,p||0))}%;${c?'background:var(--'+c+')':''}"></i></div>`;
+const aname=id=>(S.areas.find(a=>a.id==id)||{n:'—'}).n;
+const sel=(a,o,c)=>`<select ${a}>${o.map(([v,l])=>`<option value="${esc(v)}"${v==c?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+const aopts=()=>S.areas.map(a=>[a.id,a.n]),PR=[['alta','Alta'],['media','Média'],['baixa','Baixa']];
+const E=(c,i,f,x='')=>`data-c="${c}" data-i="${i}" data-f="${f}" ${x}`;
+const inp=(c,i,f,v,x='')=>`<input type="text" ${E(c,i,f)} value="${esc(v)}" ${x}>`;
+const confirmed=s=>s.status==='concluida'&&+s.und>=4&&(s.expl||'').trim().length>=10;
+const ST=m=>{$('#st').textContent=m};
+const KEY='painel-estudos';
+function save(){ST('Salvo neste navegador');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){ST('Não consegui salvar neste navegador. Baixe um backup.')}}
+function load(){let loc=null;try{loc=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(loc&&typeof loc==='object')S=Object.assign(init(),loc);render();ST('Salvo neste navegador')}
+function exportar(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='backup-painel-estudos-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function syncDif(s){S.diff=S.diff.filter(d=>d.sid!==s.id);if((s.dif||'').trim())S.diff.unshift({id:uid(),sid:s.id,date:today(),area:s.area,t:s.dif.trim(),res:false})}
+const V={
+painel(){const pl=mins(S.sess),us=used(S.sess),cap=S.cap*60,gd=S.goals.filter(g=>g.done).length,pt=S.tasks.filter(t=>!t.done).length,
+rg=S.sess.filter(s=>+s.und),av=rg.length?(rg.reduce((a,s)=>a+ +s.und,0)/rg.length).toFixed(1):'—',cf=S.sess.filter(confirmed).length,td=S.sess.filter(s=>s.day==(new Date().getDay()+6)%7),
+xr=Math.max(0,S.ext.meta-S.ext.feitas);
+return `<div class="card"><h2>Ritmo da semana (semana de ${dm(new Date(S.week+'T00:00'))})</h2>
+<div class="row"><span>Disponibilidade:</span><input type="number" min="0" step="0.5" ${E('root','','cap')} value="${S.cap}"><span>h por semana</span></div>
+<small>Planejado: ${fmt(pl)} de ${fmt(cap)}</small>${bar(cap?pl/cap*100:0,pl>cap?'bad':'')}
+<small>Estudado: ${fmt(us)}</small>${bar(cap?us/cap*100:0,'ok')}
+${pl>cap?'<div class="warn">Você planejou mais do que a sua disponibilidade. Reduza ou reavalie as prioridades.</div>':''}</div>
+<div class="grid"><div class="card"><small>Metas da semana</small><div class="big">${gd}/${S.goals.length}</div>${bar(S.goals.length?gd/S.goals.length*100:0,'ok')}${S.goals.length&&(S.goals.length<3||S.goals.length>5)?'<div class="warn">O ideal é ter de 3 a 5 metas.</div>':''}</div>
+<div class="card"><small>Sessões concluídas</small><div class="big">${S.sess.filter(s=>s.status==='concluida').length}/${S.sess.length}</div><small>${cf} com aprendizado comprovado (compreensão 4 ou 5 e explicação escrita)</small></div>
+<div class="card"><small>Compreensão média (1 a 5)</small><div class="big">${av}</div></div>
+<div class="card"><small>Tarefas pendentes</small><div class="big">${pt}</div></div></div>
+<h3>Extensão e horas complementares</h3><div class="grid"><div class="card"><b>Extensão</b><div class="big">${S.ext.meta?xr+'h':'—'} <small>${S.ext.meta?'faltam':'defina a meta'}</small></div>${bar(S.ext.meta?S.ext.feitas/S.ext.meta*100:0)}
+<div class="row"><small>Meta</small><input type="number" min="0" ${E('ext','','meta')} value="${S.ext.meta}"><small>Feitas</small><input type="number" min="0" ${E('ext','','feitas')} value="${S.ext.feitas}"></div>
+<div class="row"><input type="number" min="0" id="ext_add" placeholder="h"><button data-a="addExt">Somar horas</button></div></div>
+<div class="card"><b>Horas complementares</b><div class="big">${S.comp.meta?Math.max(0,S.comp.meta-S.comp.feitas)+'h':'—'} <small>${S.comp.meta?'faltam':'defina a meta'}</small></div>${bar(S.comp.meta?S.comp.feitas/S.comp.meta*100:0)}
+<div class="row"><small>Meta</small><input type="number" min="0" ${E('comp','','meta')} value="${S.comp.meta}"><small>Contabilizadas</small><input type="number" min="0" ${E('comp','','feitas')} value="${S.comp.feitas}"></div><small>Lembre de validar as horas quando estiverem completas.</small></div></div>
+<h3>Hoje</h3><div class="card">${td.length?td.map(s=>`<div class="mini st-${s.status}">${esc(aname(s.area))}<small>${esc(s.act)} · ${s.min} min</small></div>`).join(''):'<span class="empty">Nenhuma sessão planejada para hoje.</span>'}</div>`},
+semana(){const d0=new Date(S.week+'T00:00');
+const cols=DAYS.map((n,i)=>{const d=new Date(d0);d.setDate(d.getDate()+i);const l=S.sess.filter(s=>s.day==i);return `<div class="card"><b>${n}</b> <small>${dm(d)}</small>${l.map(s=>`<div class="mini st-${s.status}">${esc(aname(s.area))}<small>${esc(s.act)} · ${s.min} min</small></div>`).join('')||'<div><small>livre</small></div>'}${l.length?`<small>${fmt(mins(l))}</small>`:''}</div>`}).join('');
+const rows=S.sess.slice().sort((a,b)=>a.day-b.day).map(s=>`<tr><td>${sel(E('sess',s.id,'day'),DAYS.map((n,i)=>[i,n]),s.day)}</td><td>${sel(E('sess',s.id,'area'),aopts(),s.area)}</td><td>${inp('sess',s.id,'act',s.act)}</td><td><input type="number" min="0" step="5" ${E('sess',s.id,'min')} value="${s.min}"></td><td>${inp('sess',s.id,'res',s.res)}</td><td>${sel(E('sess',s.id,'prio'),PR,s.prio)}</td><td><button class="x" data-a="del" data-c="sess" data-i="${s.id}" aria-label="Remover">✕</button></td></tr>`).join('');
+return `<div class="card"><h2>Metas da semana</h2><small>Escolha de 3 a 5 metas mensuráveis.</small>
+${S.goals.map(g=>`<div class="item"><input type="checkbox" ${E('goals',g.id,'done')} ${g.done?'checked':''} aria-label="Concluída">${inp('goals',g.id,'t',g.t)}<button class="x" data-a="del" data-c="goals" data-i="${g.id}" aria-label="Remover">✕</button></div>`).join('')}
+${S.goals.length>5?'<div class="warn">Mais de 5 metas: reavalie o que é realmente prioridade.</div>':''}
+<div class="row"><input type="text" id="g_t" placeholder="Ex.: terminar o módulo 3 e resolver todos os exercícios"><button class="pri" data-a="addGoal">Adicionar meta</button></div></div>
+<div class="week">${cols}</div>
+<div class="card"><h2>Sessões da semana</h2><small>Não preencha todos os horários: deixe espaço para imprevistos e descanso.</small>
+${S.sess.length?`<div class="tw"><table><tr><th>Dia<th>Conteúdo<th>Atividade<th>Min<th>Resultado esperado<th>Prioridade<th></tr>${rows}</table></div>`:'<p class="empty">Nenhuma sessão ainda. Adicione a primeira abaixo.</p>'}
+<h3>Nova sessão</h3><div class="row">${sel('id="s_day"',DAYS.map((n,i)=>[i,n]),HD)}${sel('id="s_area"',aopts(),'py')}<input type="text" id="s_act" placeholder="Atividade (ex.: exercícios de laços)"><input type="number" id="s_min" min="0" step="5" value="45" aria-label="Minutos"><input type="text" id="s_res" placeholder="Resultado esperado">${sel('id="s_prio"',PR,'media')}<button class="pri" data-a="addSess">Adicionar</button></div></div>`},
+hoje(){const l=S.sess.filter(s=>s.day==HD);
+const card=s=>`<div class="card"><div><b>${esc(aname(s.area))}</b><span class="tag ${s.prio}">${s.prio}</span><span class="tag">${s.min} min</span>${confirmed(s)?'<span class="tag okb">aprendizado comprovado</span>':s.status==='concluida'?'<span class="tag">concluída, ainda não comprovada</span>':''}</div>
+<p><b>O que fazer:</b> ${esc(s.act)}<br><b>Resultado esperado:</b> ${esc(s.res)||'—'}</p>
+<label>Por que estudar isso<textarea ${E('sess',s.id,'why')}>${esc(s.why)}</textarea></label>
+<label>Como estudar<textarea ${E('sess',s.id,'how')}>${esc(s.how)}</textarea></label>
+<label>Como vou verificar que aprendi<textarea ${E('sess',s.id,'check')}>${esc(s.check)}</textarea></label>
+<h3>Registro</h3><div class="row">${sel(E('sess',s.id,'status'),[['pendente','Pendente'],['concluida','Concluída'],['parcial','Parcialmente concluída'],['nao','Não realizada']],s.status)}
+<span>Tempo usado</span><input type="number" min="0" step="5" ${E('sess',s.id,'used')} value="${s.used||0}"><span>min</span>
+<span>Compreensão</span>${sel(E('sess',s.id,'und'),[[0,'—'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],s.und||0)}</div>
+<label>Dificuldade encontrada (vai para o registro de dificuldades)<input type="text" style="width:100%;box-sizing:border-box" ${E('sess',s.id,'dif')} value="${esc(s.dif)}"></label>
+<label>Explique com suas palavras o que aprendeu<textarea ${E('sess',s.id,'expl')}>${esc(s.expl)}</textarea></label></div>`;
+return `<div class="row">${DAYS.map((n,i)=>`<button data-a="hd" data-d="${i}" class="${i==HD?'on':''}">${n}</button>`).join('')}</div>${l.length?l.map(card).join(''):'<div class="card empty">Nada planejado para este dia. Adicione sessões na aba Semana.</div>'}`},
+tarefas(){const l=S.tasks.slice().sort((a,b)=>a.done-b.done||(a.due||'9').localeCompare(b.due||'9'));
+return `<div class="card"><h2>Lista de tarefas</h2><div class="row"><input type="text" id="t_t" placeholder="Nova tarefa">${sel('id="t_a"',aopts(),'fac')}<input type="date" id="t_d" aria-label="Prazo"><button class="pri" data-a="addTask">Adicionar</button></div>
+${l.map(t=>`<div class="item"><input type="checkbox" ${E('tasks',t.id,'done')} ${t.done?'checked':''} aria-label="Concluída">${inp('tasks',t.id,'t',t.t,t.done?'style="text-decoration:line-through"':'')}<small>${esc(aname(t.area))}</small><input type="date" ${E('tasks',t.id,'due')} value="${esc(t.due)}">${!t.done&&t.due&&t.due<today()?'<span class="tag alta">atrasada</span>':''}<button class="x" data-a="del" data-c="tasks" data-i="${t.id}" aria-label="Remover">✕</button></div>`).join('')||'<p class="empty">Nenhuma tarefa. Registre aqui trabalhos da faculdade, entregas dos cursos e pendências de extensão.</p>'}</div>`},
+progresso(){const r=S.areas.map(a=>{const l=S.sess.filter(s=>s.area==a.id);if(!l.length)return'';const p=mins(l),u=used(l),q=l.filter(s=>+s.und),av=q.length?(q.reduce((x,s)=>x+ +s.und,0)/q.length).toFixed(1):'—';
+return `<div class="item" style="display:block"><b>${esc(a.n)}</b> <small>planejado ${fmt(p)} · estudado ${fmt(u)} · compreensão ${av} · comprovadas ${l.filter(confirmed).length}/${l.length}</small>${bar(p?u/p*100:0,'ok')}</div>`}).join('');
+return `<div class="card"><h2>Progresso da semana por área</h2>${r||'<p class="empty">Ainda não há sessões nesta semana. O progresso aparece conforme você planeja e registra as sessões.</p>'}<small>Concluir uma sessão não significa ter aprendido: o aprendizado só é comprovado com compreensão 4 ou 5 e uma explicação escrita por você.</small></div>`},
+dif(){return `<div class="card"><h2>Registro de dificuldades</h2><div class="row">${sel('id="d_a"',aopts(),'py')}<input type="text" id="d_t" placeholder="O que foi difícil?"><button class="pri" data-a="addDif">Registrar</button></div>
+${S.diff.map(d=>`<div class="item"><input type="checkbox" ${E('diff',d.id,'res')} ${d.res?'checked':''} aria-label="Resolvida"><span style="flex:1">${esc(d.t)}<br><small>${esc(aname(d.area))} · ${esc(d.date)}${d.sid?' · veio de uma sessão':''}${d.res?' · resolvida':''}</small></span><button class="x" data-a="del" data-c="diff" data-i="${d.id}" aria-label="Remover">✕</button></div>`).join('')||'<p class="empty">Nenhuma dificuldade registrada.</p>'}</div>`},
+hist(){return `<div class="card"><h2>Encerrar a semana</h2><small>Pendências não passam automaticamente para a próxima semana: você as reavalia ao planejar.</small>
+<label>Conhecimentos adquiridos<textarea id="r_a"></textarea></label><label>Pontos que precisam de revisão<textarea id="r_r"></textarea></label><label>Recomendações para a próxima semana<textarea id="r_p"></textarea></label>
+<div class="row"><button class="${CW?'pri':''}" data-a="closeWeek">${CW?'Clique de novo para confirmar':'Encerrar semana'}</button>${CW?'<button data-a="cancelCW">Cancelar</button>':''}</div></div>
+${S.hist.map(h=>`<div class="card"><b>Semana de ${dm(new Date(h.w+'T00:00'))}</b><br><small>Sessões concluídas ${h.nd}/${h.n} · comprovadas ${h.nc} · planejado ${fmt(h.plan)} · estudado ${fmt(h.used)} · metas ${h.gd}/${h.g}</small>
+${h.pg.length||h.ps.length?`<p><b>Pendentes (reavaliar):</b> ${esc(h.pg.concat(h.ps).join('; '))}</p>`:''}${h.a?`<p><b>Aprendi:</b> ${esc(h.a)}</p>`:''}${h.r?`<p><b>Revisar:</b> ${esc(h.r)}</p>`:''}${h.p?`<p><b>Próxima semana:</b> ${esc(h.p)}</p>`:''}</div>`).join('')||'<p class="empty">Nenhuma semana encerrada ainda.</p>'}`},
+obj(){const g=(h,n)=>`<div class="card"><h2>${n}</h2>${S.obj.filter(o=>o.h==h).map(o=>`<div class="item"><input type="checkbox" ${E('obj',o.id,'done')} ${o.done?'checked':''} aria-label="Concluído">${inp('obj',o.id,'t',o.t)}<button class="x" data-a="del" data-c="obj" data-i="${o.id}" aria-label="Remover">✕</button></div>`).join('')||'<p class="empty">Nada aqui ainda.</p>'}</div>`;
+return `<div class="card"><div class="row"><input type="text" id="o_t" placeholder="Novo objetivo">${sel('id="o_h"',[['6m','Em 6 meses'],['12m','Em 12 meses'],['mes','Neste mês']],'6m')}<button class="pri" data-a="addObj">Adicionar</button></div></div>
+<div class="two">${g('6m','Em 6 meses')}${g('12m','Em 12 meses')}${g('mes','Metas do mês')}
+<div class="card"><h2>Áreas de estudo</h2>${S.areas.map(a=>`<div class="item">${inp('areas',a.id,'n',a.n)}</div>`).join('')}<div class="row"><input type="text" id="ar_t" placeholder="Nova área"><button data-a="addArea">Adicionar</button></div></div></div>`}};
+function render(){$('#nav').innerHTML=TABS.map(([k,n])=>`<button data-a="tab" data-t="${k}" class="${k==T?'on':''}">${n}</button>`).join('');$('#main').innerHTML=V[T]()}
+const num=(id,d)=>{const v=parseFloat(val(id));return isNaN(v)?d:v};
+const A={
+tab(b){T=b.dataset.t;CW=false;render();scrollTo(0,0)},hd(b){HD=+b.dataset.d;render()},
+del(b){const c=b.dataset.c;S[c]=S[c].filter(x=>x.id!==b.dataset.i);save();render()},
+addGoal(){const t=val('g_t');if(!t)return;S.goals.push({id:uid(),t,done:false});save();render()},
+addSess(){const a=val('s_act');if(!a)return;S.sess.push({id:uid(),day:+val('s_day'),area:val('s_area'),act:a,min:num('s_min',45),res:val('s_res'),prio:val('s_prio'),status:'pendente',used:0,und:0,why:'',how:'',check:'',dif:'',expl:''});save();render()},
+addTask(){const t=val('t_t');if(!t)return;S.tasks.push({id:uid(),t,area:val('t_a'),due:val('t_d'),done:false});save();render()},
+addDif(){const t=val('d_t');if(!t)return;S.diff.unshift({id:uid(),date:today(),area:val('d_a'),t,res:false});save();render()},
+addObj(){const t=val('o_t');if(!t)return;S.obj.push({id:uid(),t,h:val('o_h'),done:false});save();render()},
+addArea(){const t=val('ar_t');if(!t)return;S.areas.push({id:uid(),n:t});save();render()},
+addExt(){const h=num('ext_add',0);if(h<=0)return;S.ext.feitas+=h;save();render()},
+cancelCW(){CW=false;render()},exp(){exportar()},imp(){$('#f').click()},
+closeWeek(){if(!CW){CW=true;render();return}const p=S.sess;
+S.hist.unshift({id:uid(),w:S.week,plan:mins(p),used:used(p),n:p.length,nd:p.filter(s=>s.status==='concluida').length,nc:p.filter(confirmed).length,g:S.goals.length,gd:S.goals.filter(g=>g.done).length,
+pg:S.goals.filter(g=>!g.done).map(g=>g.t),ps:p.filter(s=>s.status!=='concluida').map(s=>aname(s.area)+': '+s.act),a:val('r_a'),r:val('r_r'),p:val('r_p')});
+S.sess=[];S.goals=[];const d=new Date(S.week+'T00:00');d.setDate(d.getDate()+7);S.week=ymd(d);CW=false;save();render()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b)});
+document.addEventListener('change',e=>{const t=e.target,{c,i,f}=t.dataset;if(!f)return;
+let v=t.type==='checkbox'?t.checked:t.type==='number'?Math.max(0,+t.value||0):t.value;
+if(c==='root')S[f]=v;else if(c==='ext'||c==='comp')S[c][f]=v;
+else{const it=(S[c]||[]).find(x=>x.id===i);if(!it)return;it[f]=(t.tagName==='SELECT'&&(f==='day'||f==='und'))?+v:v;if(c==='sess'&&f==='dif')syncDif(it)}
+save();if(t.tagName==='SELECT'||t.type==='checkbox'||t.type==='number')render()});
+$('#f').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||!Array.isArray(o.sess)||!Array.isArray(o.areas))throw 0;S=Object.assign(init(),o);save();render();ST('Backup restaurado')}catch(x){ST('Arquivo de backup inválido')}e.target.value=''};r.readAsText(f)});
+render();load();
+</script></body></html>
